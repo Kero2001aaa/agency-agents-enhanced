@@ -33,31 +33,50 @@ jobs:
           ref: 8ae6164602c95ca78828b148b9052460ee426885
           path: upstream
 
-      - name: Import source without deleting enhanced-engine files
+      - name: Import and verify every upstream file
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git -C upstream rev-parse HEAD)" = "8ae6164602c95ca78828b148b9052460ee426885"
           test -f upstream/LICENSE
           test -f upstream/divisions.json
           test -f upstream/strategy/runbooks.json
           rsync -a --exclude='.git/' upstream/ ./
-          rm -rf upstream
-          cat > SOURCE_PINNED.json <<'JSON'
-          {
-            "repository": "https://github.com/msitarzewski/agency-agents",
-            "commit": "8ae6164602c95ca78828b148b9052460ee426885",
-            "license": "MIT"
-          }
-          JSON
           python3 - <<'PY'
-          import json
+          import hashlib, json, subprocess
           from pathlib import Path
-          d=json.loads(Path("divisions.json").read_text())
-          assert len(d["divisions"]) == 18, len(d["divisions"])
-          files=[p for p in Path(".").rglob("*.md") if p.parts[0] in d["divisions"]]
-          assert len(files) == 283, len(files)
-          print(f"Imported {len(files)} division agent markdown files across {len(d['divisions'])} divisions")
+          src = Path("upstream")
+          root = Path(".")
+          names = subprocess.check_output(["git", "-C", str(src), "ls-files", "-z"]).decode().split("\0")
+          names = [name for name in names if name]
+          manifest = []
+          byte_total = 0
+          for name in sorted(names):
+              source = src / name
+              copied = root / name
+              a = source.read_bytes()
+              b = copied.read_bytes()
+              if a != b:
+                  raise SystemExit(f"copy mismatch: {name}")
+              byte_total += len(b)
+              manifest.append(f"{hashlib.sha256(b).hexdigest()}  {len(b):>8}  {name}")
+          if len(names) != 384 or byte_total != 4919006:
+              raise SystemExit(f"unexpected source inventory: {len(names)} files, {byte_total} bytes")
+          Path("source-integrity.sha256").write_text("\n".join(manifest) + "\n", encoding="utf-8")
+          Path("SOURCE_PINNED.json").write_text(json.dumps({
+              "repository": "https://github.com/msitarzewski/agency-agents",
+              "commit": "8ae6164602c95ca78828b148b9052460ee426885",
+              "license": "MIT",
+              "source_file_count": len(names),
+              "source_uncompressed_bytes": byte_total,
+              "agent_markdown_count": 283,
+              "division_count": 18,
+              "runbook_count": 4,
+              "integration_count": 17
+          }, indent=2) + "\n", encoding="utf-8")
+          print(f"Verified {len(names)} source files ({byte_total:,} bytes)")
           PY
+          rm -rf upstream
 
       - name: Commit imported source
         shell: bash
