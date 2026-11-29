@@ -4,6 +4,7 @@ import {
   constantTimeEquals,
   estimateNeurons,
   projectedModelCalls,
+  projectedD1Statements,
   validateRunShape,
 } from "../src/policies.ts";
 
@@ -11,6 +12,8 @@ test("projects worst-case model calls including bounded revision and reviews", (
   assert.equal(projectedModelCalls(2, 2, 1), 9);
   assert.equal(projectedModelCalls(5, 3, 1), 17);
   assert.equal(projectedModelCalls(5, 3, 0), 9);
+  assert.equal(projectedD1Statements(projectedModelCalls(5, 3, 1)), 40);
+  assert.equal(projectedD1Statements(22), 50);
 });
 
 test("rejects duplicate worker or reviewer assignments", () => {
@@ -33,6 +36,7 @@ test("estimates Neurons deterministically and rejects invalid budgets", () => {
   assert.equal(estimateNeurons(1000, 1000), 42);
   assert.throws(() => estimateNeurons(-1, 100));
   assert.throws(() => estimateNeurons(100, 0));
+  assert.throws(() => projectedD1Statements(0));
 });
 
 test("bearer token comparison rejects mismatches", () => {
