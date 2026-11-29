@@ -42,3 +42,10 @@ export function constantTimeEquals(left: string, right: string): boolean {
   }
   return difference === 0;
 }
+
+export function projectedD1Statements(modelCalls: number): number {
+  if (!Number.isInteger(modelCalls) || modelCalls < 1) throw new Error("model call count must be a positive integer");
+  // Each call reserves its AI budget and writes one completion/failure event.
+  // Six extra statements cover preflight, pruning, run create/start and final update/event.
+  return modelCalls * 2 + 6;
+}
