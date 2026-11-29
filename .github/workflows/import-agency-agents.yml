@@ -22,7 +22,6 @@ concurrency:
 
 jobs:
   import-upstream:
-    if: inputs.confirm == 'IMPORT'
     runs-on: ubuntu-latest
     steps:
       - name: Check out this repository
