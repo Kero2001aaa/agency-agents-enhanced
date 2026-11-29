@@ -26,6 +26,18 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build remote MCP agent catalog
         run: python cloudflare-worker/scripts/build-mcp-catalog.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Cloudflare Worker dependencies
+        working-directory: cloudflare-worker
+        run: npm install --no-audit --no-fund
+      - name: Type-check Cloudflare Worker
+        working-directory: cloudflare-worker
+        run: npm run typecheck
+      - name: Build Worker bundle without deploying
+        working-directory: cloudflare-worker
+        run: npx wrangler deploy --dry-run
 
   worker-policies:
     runs-on: ubuntu-latest
