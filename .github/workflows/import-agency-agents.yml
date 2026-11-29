@@ -1,6 +1,10 @@
 name: Import pinned Agency Agents source
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/import-agency-agents.yml
   workflow_dispatch:
     inputs:
       confirm:
