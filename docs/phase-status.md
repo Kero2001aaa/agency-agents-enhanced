@@ -49,7 +49,7 @@ Some longer whole-roster/lint/convert tests exceeded the execution environment t
 ### Phase 4 — Cloudflare remote MCP backend: implementation prepared
 `cloudflare-worker/` contains a Streamable HTTP MCP Worker, catalog builder, D1 schema, bearer authentication, bounded multi-agent execution, event history, and app-side inference quotas. Tools: `search_agents`, `get_agent`, `start_agency_run`, `get_agency_run`, `list_agency_run_events`.
 
-Policy tests pass. npm dependencies could not be installed in this environment, so Wrangler bundling and deployment were not executed. Static TypeScript checking used temporary shims only.
+Policy tests pass, including a D1 query-budget test: the maximum supported team (5 workers, 3 reviewers, 1 revision cycle) projects 17 model calls and 40 D1 statements, below the Workers Free 50-statement invocation ceiling. The first GitHub Actions attempt exposed a peer-dependency conflict: `agents@0.34.1` requires `@modelcontextprotocol/server@2.4.0`, while the first pin was 2.3.1. The package is now pinned to 2.4.0 and a new CI run is queued. Official dependency installation, TypeScript, and Wrangler dry-run remain pending until that run completes; the local static TypeScript check used temporary shims only.
 
 ### Phase 5 — Cloud deployment: NOT DONE
 No Cloudflare account connection, D1 database, bearer secret, or deployed Worker URL is available. `wrangler.jsonc` still has a placeholder database ID. Do not treat the Worker as live.
