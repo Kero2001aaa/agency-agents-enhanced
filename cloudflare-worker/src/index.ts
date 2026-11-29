@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import catalog from "./catalog.json";
-import { constantTimeEquals, estimateNeurons, validateRunShape } from "./policies.ts";
+import { constantTimeEquals, estimateNeurons, projectedD1Statements, validateRunShape } from "./policies.ts";
 
 type AgentDefinition = {
   slug: string; name: string; description: string; color: string;
@@ -104,6 +104,8 @@ async function writeEvent(env: Env, event: RunEvent): Promise<void> {
 async function reserveDailyBudget(env: Env, inputTokens: number, outputTokens: number): Promise<number> {
   const estimatedNeurons = estimateNeurons(inputTokens, outputTokens);
   const dailyNeuronBudget = integerSetting(env.DAILY_NEURON_BUDGET, DEFAULT_DAILY_NEURONS, 1, 10_000);
+  const projectedD1 = projectedD1Statements(projectedCalls);
+  if (projectedD1 > 50) throw new Error(`Run may need ${projectedD1} D1 statements; Workers Free allows at most 50 per invocation`);
   const dailyCallBudget = integerSetting(env.DAILY_MODEL_CALL_BUDGET, DEFAULT_DAILY_CALLS, 1, 100);
   const dayUtc = new Date().toISOString().slice(0, 10);
   const result = await env.DB.prepare(
@@ -161,12 +163,7 @@ async function invokeAgent(
   task: string,
   context: Record<string, unknown>,
 ): Promise<TeamOutput> {
-  sequence.value += 1;
-  await writeEvent(env, {
-    run_id: runId, sequence: sequence.value, created_at: nowIso(), stage,
-    event_type: "agent_started", agent_slug: agent.slug, iteration,
-    message: `${agent.name} started ${stage}`, data: {},
-  });
+
   const stageGuidance: Record<string, string> = {
     worker: "Produce the assigned specialist deliverable.",
     review: "Independently critique all work. Do not approve unsupported claims.",
