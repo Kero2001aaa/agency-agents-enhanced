@@ -1,0 +1,38 @@
+name: Enhanced Engine Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install engine dependency
+        run: python -m pip install -r requirements-engine.txt
+      - name: Verify pinned upstream source
+        run: python scripts/verify-source-integrity.py
+      - name: Run engine tests
+        run: python -m unittest discover -s tests -v
+      - name: Build remote MCP agent catalog
+        run: python cloudflare-worker/scripts/build-mcp-catalog.py
+
+  worker-policies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run free-tier policy tests
+        run: node --experimental-strip-types --test cloudflare-worker/test/*.test.mjs
