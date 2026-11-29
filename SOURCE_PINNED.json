@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/msitarzewski/agency-agents",
+  "commit": "8ae6164602c95ca78828b148b9052460ee426885",
+  "license": "MIT",
+  "source_file_count": 384,
+  "source_uncompressed_bytes": 4919006,
+  "agent_markdown_count": 283,
+  "division_count": 18,
+  "runbook_count": 4,
+  "integration_count": 17
+}
