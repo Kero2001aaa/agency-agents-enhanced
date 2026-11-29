@@ -1,0 +1,74 @@
+name: Import pinned Agency Agents source
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type IMPORT to copy the pinned upstream source into this repository
+        required: true
+        default: IMPORT
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agency-agents-upstream-import
+  cancel-in-progress: false
+
+jobs:
+  import-upstream:
+    if: inputs.confirm == 'IMPORT'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out the pinned upstream source
+        uses: actions/checkout@v4
+        with:
+          repository: msitarzewski/agency-agents
+          ref: 8ae6164602c95ca78828b148b9052460ee426885
+          path: upstream
+
+      - name: Import source without deleting enhanced-engine files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f upstream/LICENSE
+          test -f upstream/divisions.json
+          test -f upstream/strategy/runbooks.json
+          rsync -a --exclude='.git/' upstream/ ./
+          rm -rf upstream
+          cat > SOURCE_PINNED.json <<'JSON'
+          {
+            "repository": "https://github.com/msitarzewski/agency-agents",
+            "commit": "8ae6164602c95ca78828b148b9052460ee426885",
+            "license": "MIT"
+          }
+          JSON
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("divisions.json").read_text())
+          assert len(d["divisions"]) == 18, len(d["divisions"])
+          files=[p for p in Path(".").rglob("*.md") if p.parts[0] in d["divisions"]]
+          assert len(files) == 283, len(files)
+          print(f"Imported {len(files)} division agent markdown files across {len(d['divisions'])} divisions")
+          PY
+
+      - name: Commit imported source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: import pinned Agency Agents upstream source"
+            git push
+          fi
