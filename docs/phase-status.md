@@ -35,7 +35,7 @@ Pinned and audited the upstream source, division index, tool catalog, runbooks, 
 
 ### Tests completed
 - Python unit tests: 26 passed.
-- Cloudflare policy tests: 6 passed.
+- Cloudflare policy tests: 6 passed, including the 50-query D1 safety ceiling.
 - Strict TypeScript static check: passed against temporary Worker API/type shims; not a substitute for checking against the installed official SDK packages.
 - Source integrity: 384 files and 4,919,006 bytes verified.
 - Registry: 283 agents in 18 divisions.
