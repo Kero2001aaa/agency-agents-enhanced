@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agency-agents-enhanced-engine"
+version = "0.1.0"
+description = "Read-only registry and orchestration foundation for Agency Agents"
+requires-python = ">=3.11"
+dependencies = ["PyYAML==6.0.3"]
+
+[project.scripts]
+agency-engine = "agency_engine.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agency_engine*"]
