@@ -17,9 +17,9 @@ Cloudflare's current Workers Free account allowance is 100,000 requests/day and 
 
 1. Install Node.js 22+ and npm.
 2. From this directory run `npm install`.
-3. From the repository root install the catalog builder dependency: `python3 -m pip install -r requirements-engine.txt`.
+3. From the repository root install the catalog builder dependency and CLI package: `python3 -m pip install -r requirements-engine.txt && python3 -m pip install -e .`.
 4. Create D1: `npm run db:create`; copy the ID into `wrangler.jsonc`, replacing `00000000000000000000000000000000` (placeholder; replace with the real ID).
-5. Build the prompt catalog: from the Worker directory run `npm run catalog:build` (requires the repo-root Python package/dependency).
+5. Build the prompt catalog: from the Worker directory run `npm run catalog:build`.
 6. Apply schema: `npm run db:migrate:remote`.
 7. Create a random bearer token of at least 32 characters and run `npx wrangler secret put MCP_BEARER_TOKEN`.
 8. Run `npm run deploy` (the deploy script rebuilds the catalog before Wrangler).
@@ -38,4 +38,4 @@ The health endpoint is `GET /health`; the bearer-protected MCP endpoint is `/mcp
 
 ## ChatGPT compatibility
 
-The server uses Streamable HTTP MCP. Custom MCP write-capable connections inside ChatGPT depend on plan and workspace permissions. ChatGPT Free currently does not provide custom MCP server connections; deploying this server does not unlock that product feature.
+The server uses Streamable HTTP MCP. OpenAI's current availability page lists custom MCP server connections for ChatGPT Business and Enterprise/Edu, not Free. Personal Free accounts also cannot create new GPTs, so custom GPT Actions cannot currently bridge the gap. Deploying this server does not unlock custom MCP in the current Free chat. It can be used from any compatible external MCP client.
