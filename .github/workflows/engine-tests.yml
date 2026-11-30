@@ -19,7 +19,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install engine dependency
-        run: python -m pip install -r requirements-engine.txt
+        run: python -m pip install -r requirements-engine.txt && python -m pip install -e .
       - name: Verify pinned upstream source
         run: python scripts/verify-source-integrity.py
       - name: Run engine tests
