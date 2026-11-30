@@ -1,6 +1,6 @@
 # Agency Agents Enhanced — Build and Acceptance Status
 
-Date: 2026-11-29
+Date: 2026-11-30
 
 ## Source pin
 
@@ -34,7 +34,7 @@ Pinned and audited the upstream source, division index, tool catalog, runbooks, 
 `AgentOrchestrator` runs bounded parallel workers, independent reviewers, a bounded revision cycle, and Director synthesis. Events are ordered and can be persisted in SQLite. The smoke test used the deterministic offline adapter; this is not real model inference.
 
 ### Tests completed
-- Python unit tests: 26 passed.
+- Python unit tests: the initial CI suite had 2 smoke tests; 11 additional runtime/provider contract tests were added in PR #1 and are awaiting CI confirmation.
 - Cloudflare policy tests: 6 passed, including the 50-query D1 safety ceiling.
 - Strict TypeScript static check: passed against temporary Worker API/type shims; not a substitute for checking against the installed official SDK packages.
 - Source integrity: 384 files and 4,919,006 bytes verified.
@@ -42,7 +42,7 @@ Pinned and audited the upstream source, division index, tool catalog, runbooks, 
 - Offline smoke: 2 workers, 2 reviewers, 1 Director synthesis, 5 mock calls.
 - Selected upstream division/runbook/tool consistency, shell syntax, Hermes rewrite, and convert/install failure-path tests passed.
 
-Some longer whole-roster/lint/convert tests exceeded the execution environment time limit and are not marked passed. The complete upstream CI suite was not claimed as fully run locally.
+Some longer whole-roster/lint/convert tests exceeded the execution environment time limit and are not marked passed. The latest full-roster CI on PR #1 passes source integrity, Python engine tests, official npm install, TypeScript, Wrangler dry-run, divisions, runbooks, and Hermes checks. The Tools consistency and cross-platform installer workflows are still running on the newest revision; their terminal results must be recorded separately. The added runtime/provider contract tests are also pending on the newest commit.
 
 ## Prepared but not deployed
 
@@ -52,6 +52,7 @@ Some longer whole-roster/lint/convert tests exceeded the execution environment t
 Policy tests pass, including a D1 query-budget test: the maximum supported team (5 workers, 3 reviewers, 1 revision cycle) projects 17 model calls and 40 D1 statements, below the Workers Free 50-statement invocation ceiling. The first GitHub Actions attempt exposed a peer-dependency conflict: `agents@0.34.1` requires `@modelcontextprotocol/server@2.4.0`, while the first pin was 2.3.1. The package is now pinned to 2.4.0 and a new CI run is queued. Official dependency installation, TypeScript, and Wrangler dry-run remain pending until that run completes; the local static TypeScript check used temporary shims only.
 
 ### Phase 5 — Cloud deployment: NOT DONE
+A manual GitHub Actions workflow is now prepared. It expects GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, and secret `MCP_BEARER_TOKEN`. It provisions/reuses D1 and deploys, but it has not been run because no Cloudflare integration/credentials are currently connected.
 No Cloudflare account connection, D1 database, bearer secret, or deployed Worker URL is available. `wrangler.jsonc` still has a placeholder database ID. Do not treat the Worker as live.
 
 ### ChatGPT custom MCP connection: BLOCKED BY CURRENT PLAN
