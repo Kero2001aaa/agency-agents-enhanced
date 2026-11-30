@@ -27,7 +27,7 @@ Run `python scripts/verify-source-integrity.py` after changing or importing sour
 - The Cloudflare Worker is configured for `@cf/zai-org/glm-4.7-flash`, which Cloudflare currently lists as available on Workers Free.
 - Default app-side limits: 8,000 estimated Neurons/day, 40 model calls/day, 1,024 output tokens/call, 5 workers, 3 reviewers, and one revision cycle.
 - These application limits cannot control other Workers AI usage in the same Cloudflare account. Keep the account on Workers Free and monitor its shared usage.
-- OpenAI's current documentation lists custom MCP connections/full write-capable MCP for ChatGPT Business and Enterprise/Edu. Pro custom MCP is limited to read/fetch. ChatGPT Free is not listed as supporting custom MCP connections. This backend therefore cannot currently be attached as a write-capable custom MCP app to a Free account.
+- OpenAI's current help article lists custom MCP connections for ChatGPT Business and Enterprise/Edu. ChatGPT Free does not support custom MCP connections. New GPT creation is also unavailable on personal Free accounts, so GPT Actions cannot be used to bypass this limitation. The deployed server can still be used from another compatible MCP client.
 
 ## Commands
 
