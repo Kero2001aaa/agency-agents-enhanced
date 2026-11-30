@@ -19,7 +19,7 @@ Run `python scripts/verify-source-integrity.py` after changing or importing sour
 
 ## Prepared remote MCP backend
 
-`integrations/agency-engine/cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a D1 database ID, and a secret token. Official dependency installation, TypeScript type-checking, and Wrangler dry-run now pass in GitHub Actions. The MCP endpoint has not been deployed or exercised against a real Cloudflare account; that requires account credentials and a D1 database.
+`integrations/agency-engine/cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a scoped Cloudflare API token, account ID, D1 resource, and a separate MCP bearer secret. Official dependency installation, TypeScript type-checking, and Wrangler dry-run now pass in GitHub Actions. The MCP endpoint has not been deployed or exercised against a real Cloudflare account; that requires account credentials and a D1 database.
 
 ## Free-tier and ChatGPT limitations
 
