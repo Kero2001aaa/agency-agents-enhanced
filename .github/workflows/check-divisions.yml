@@ -14,18 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate upstream division set
-        shell: bash
+      - name: Validate division set
         run: |
-          set -euo pipefail
-          source_only="$(mktemp -d)"
-          trap 'rm -rf "$source_only"' EXIT
-          git archive HEAD | tar -x -C "$source_only"
-          # The upstream division checker intentionally treats every new top-level
-          # directory as a new division. Run it against a source-only tree so the
-          # enhanced engine's separate directories do not alter upstream semantics.
-          rm -rf "$source_only/agency_engine" "$source_only/cloudflare-worker" "$source_only/docs" "$source_only/tests"
-          git -C "$source_only" init -q
-          git -C "$source_only" add -A
-          chmod +x "$source_only/scripts/check-divisions.sh"
-          (cd "$source_only" && ./scripts/check-divisions.sh)
+          chmod +x scripts/check-divisions.sh
+          ./scripts/check-divisions.sh

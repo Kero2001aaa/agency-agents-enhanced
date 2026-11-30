@@ -19,7 +19,7 @@ Run `python scripts/verify-source-integrity.py` after changing or importing sour
 
 ## Prepared remote MCP backend
 
-`cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a D1 database ID, and a secret token. The code has policy tests and static type checking via temporary type shims, but no official dependency installation or live deployment has been verified in this environment.
+`integrations/agency-engine/cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a scoped Cloudflare API token, account ID, D1 resource, and a separate MCP bearer secret. Official dependency installation, TypeScript type-checking, and Wrangler dry-run now pass in GitHub Actions. The MCP endpoint has not been deployed or exercised against a real Cloudflare account; that requires account credentials and a D1 database.
 
 ## Free-tier and ChatGPT limitations
 
@@ -27,18 +27,21 @@ Run `python scripts/verify-source-integrity.py` after changing or importing sour
 - The Cloudflare Worker is configured for `@cf/zai-org/glm-4.7-flash`, which Cloudflare currently lists as available on Workers Free.
 - Default app-side limits: 8,000 estimated Neurons/day, 40 model calls/day, 1,024 output tokens/call, 5 workers, 3 reviewers, and one revision cycle.
 - These application limits cannot control other Workers AI usage in the same Cloudflare account. Keep the account on Workers Free and monitor its shared usage.
-- OpenAI's current documentation lists custom MCP connections/full write-capable MCP for ChatGPT Business and Enterprise/Edu. Pro custom MCP is limited to read/fetch. ChatGPT Free is not listed as supporting custom MCP connections. This backend therefore cannot currently be attached as a write-capable custom MCP app to a Free account.
+- OpenAI's current help article lists custom MCP connections for ChatGPT Business and Enterprise/Edu. ChatGPT Free does not support custom MCP connections. New GPT creation is also unavailable on personal Free accounts, so GPT Actions cannot be used to bypass this limitation. The deployed server can still be used from another compatible MCP client.
 
 ## Commands
 
+Install the Python package from the repository root before using the CLI:
+
 ```bash
 python3 -m pip install -r requirements-engine.txt
+python3 -m pip install -e .
 python -m agency_engine registry summary --json
 python -m agency_engine registry list --division engineering
 python -m agency_engine registry search "React frontend"
 python -m agency_engine registry show frontend-developer --include-prompt
 python scripts/verify-source-integrity.py
-python -m unittest discover -s tests -v
+python -m unittest discover -s integrations/agency-engine/tests -v
 ```
 
 Offline smoke test:

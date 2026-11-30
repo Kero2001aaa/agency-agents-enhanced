@@ -7,7 +7,7 @@ from agency_engine.registry import AgentRegistry
 from agency_engine.runtime import AgentOrchestrator, OfflineDemoAdapter, RunPolicy, RunStatus
 from agency_engine.store import SQLiteRunStore
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 
 class EngineSmokeTests(unittest.TestCase):
     def test_registry_indexes_pinned_roster(self):

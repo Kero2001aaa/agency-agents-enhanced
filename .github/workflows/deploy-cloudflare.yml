@@ -1,0 +1,133 @@
+name: Deploy Agency Agents Enhanced MCP (Workers Free)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agency-agents-cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: cloudflare-free
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    defaults:
+      run:
+        working-directory: integrations/agency-engine/cloudflare-worker
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install catalog builder dependency
+        working-directory: .
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-engine.txt
+          python -m pip install --disable-pip-version-check -e .
+
+      - name: Build the pinned agent catalog
+        working-directory: .
+        run: python integrations/agency-engine/cloudflare-worker/scripts/build-mcp-catalog.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: integrations/agency-engine/cloudflare-worker/package.json
+
+      - name: Install Worker dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate required deployment inputs
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          MCP_TOKEN: ${{ secrets.MCP_BEARER_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_API_TOKEN" || { echo "Missing Actions secret CLOUDFLARE_API_TOKEN" >&2; exit 1; }
+          test -n "$CF_ACCOUNT_ID" || { echo "Missing Actions variable CLOUDFLARE_ACCOUNT_ID" >&2; exit 1; }
+          test "${#MCP_TOKEN}" -ge 32 || { echo "Missing or too-short Actions secret MCP_BEARER_TOKEN (minimum 32 characters)" >&2; exit 1; }
+
+      - name: Find or create D1 database
+        id: d1
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          response="$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/d1/database?per_page=100")"
+          database_id="$(python -c 'import json,sys; d=json.load(sys.stdin); assert d.get("success"), d.get("errors"); xs=[x for x in d.get("result",[]) if x.get("name")=="agency-agents-enhanced"]; print(xs[0]["uuid"] if xs else "")' <<<"$response")"
+          if [[ -z "$database_id" ]]; then
+            response="$(curl --fail-with-body --silent --show-error \
+              -X POST \
+              -H "Authorization: Bearer $CF_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"name":"agency-agents-enhanced"}' \
+              "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/d1/database")"
+            database_id="$(python -c 'import json,sys; d=json.load(sys.stdin); assert d.get("success"), d.get("errors"); print(d["result"]["uuid"])' <<<"$response")"
+            echo "Created D1 database agency-agents-enhanced"
+          else
+            echo "Reusing D1 database agency-agents-enhanced"
+          fi
+          [[ "$database_id" =~ ^[0-9a-fA-F-]{32,36}$ ]] || { echo "Cloudflare returned an invalid D1 database ID" >&2; exit 1; }
+          echo "database_id=$database_id" >> "$GITHUB_OUTPUT"
+
+      - name: Bind D1 database to Worker
+        env:
+          DATABASE_ID: ${{ steps.d1.outputs.database_id }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("wrangler.jsonc")
+          cfg = json.loads(path.read_text(encoding="utf-8"))
+          for binding in cfg.get("d1_databases", []):
+              if binding.get("binding") == "DB":
+                  binding["database_id"] = os.environ["DATABASE_ID"]
+                  break
+          else:
+              raise SystemExit("D1 binding named DB was not found")
+          path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+          PY
+
+      - name: Apply D1 schema
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply agency-agents-enhanced --remote
+
+      - name: Set MCP bearer secret in Cloudflare
+        env:
+          MCP_TOKEN: ${{ secrets.MCP_BEARER_TOKEN }}
+        run: printf '%s' "$MCP_TOKEN" | npx wrangler secret put MCP_BEARER_TOKEN
+
+      - name: Type-check Worker
+        run: npm run typecheck
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy
+
+      - name: Print endpoint and verification commands
+        run: |
+          echo "Worker deployment requested successfully."
+          echo "Open the deployment output above and copy the workers.dev URL."
+          echo "Health endpoint: <WORKER_URL>/health"
+          echo "MCP endpoint: <WORKER_URL>/mcp"
+          echo "Do not print or expose MCP_BEARER_TOKEN in logs."

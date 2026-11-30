@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 WORKER_SRC = Path(__file__).resolve().parents[1] / "src"
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "integrations" / "agency-engine"))
 from agency_engine.registry import AgentRegistry  # noqa: E402
 
 

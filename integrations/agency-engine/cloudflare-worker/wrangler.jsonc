@@ -15,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "agency-agents-enhanced",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "00000000000000000000000000000000",
       "migrations_dir": "migrations"
     }
   ],

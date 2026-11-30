@@ -80,7 +80,7 @@ jobs:
           print(f"Verified {len(names)} source files ({byte_total:,} bytes)")
           PY
           python3 -m pip install -r requirements-engine.txt
-          python3 cloudflare-worker/scripts/build-mcp-catalog.py
+          python3 integrations/agency-engine/cloudflare-worker/scripts/build-mcp-catalog.py
           rm -rf upstream
 
       - name: Commit imported source
