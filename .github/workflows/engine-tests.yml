@@ -33,10 +33,10 @@ jobs:
         working-directory: integrations/agency-engine/cloudflare-worker
         run: npm install --no-audit --no-fund
       - name: Type-check Cloudflare Worker
-        working-directory: cloudflare-worker
+        working-directory: integrations/agency-engine/cloudflare-worker
         run: npm run typecheck
       - name: Build Worker bundle without deploying
-        working-directory: cloudflare-worker
+        working-directory: integrations/agency-engine/cloudflare-worker
         run: npx wrangler deploy --dry-run
 
   worker-policies:
