@@ -38,6 +38,46 @@ jobs:
       - name: Build Worker bundle without deploying
         working-directory: integrations/agency-engine/cloudflare-worker
         run: npx wrangler deploy --dry-run
+      - name: Build distributable ZIP
+        run: |
+          python - <<'PY'
+          import subprocess
+          import zipfile
+          from pathlib import Path
+
+          root = Path.cwd()
+          archive = root / "agency-agents-enhanced.zip"
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\\0")
+          excluded = {".git", "node_modules", ".wrangler", ".cache", "__pycache__", ".venv"}
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=8) as bundle:
+              for relative in tracked:
+                  if not relative:
+                      continue
+                  path = Path(relative)
+                  if any(part in excluded for part in path.parts):
+                      continue
+                  if path.name == ".env" or path.name.startswith(".env."):
+                      continue
+                  if path.is_file():
+                      bundle.write(path, Path("agency-agents-enhanced") / path)
+              catalog = Path("integrations/agency-engine/cloudflare-worker/src/catalog.json")
+              if not catalog.is_file():
+                  raise SystemExit("Generated Worker agent catalog is missing")
+              bundle.write(catalog, Path("agency-agents-enhanced") / catalog)
+          with zipfile.ZipFile(archive) as bundle:
+              bad = bundle.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC failure: {bad}")
+              print(f"Built {archive.name}: {len(bundle.namelist())} files, {archive.stat().st_size:,} bytes")
+          PY
+
+      - name: Upload distributable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: agency-agents-enhanced-${{ github.sha }}
+          path: agency-agents-enhanced.zip
+          if-no-files-found: error
+          retention-days: 14
 
   worker-policies:
     runs-on: ubuntu-latest
