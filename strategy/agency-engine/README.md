@@ -13,13 +13,13 @@ Run `python scripts/verify-source-integrity.py` after changing or importing sour
 
 ## Implemented local orchestration core
 
-`agency_engine.registry.AgentRegistry` indexes all 283 agent definitions across 18 divisions. It preserves the source prompts as read-only data and supports list, get, search, and count operations.
+`integrations/agency-engine/agency_engine.registry.AgentRegistry` indexes all 283 agent definitions across 18 divisions. It preserves the source prompts as read-only data and supports list, get, search, and count operations.
 
-`agency_engine.runtime.AgentOrchestrator` provides bounded parallel workers, independent reviewers, bounded revision cycles, Director synthesis, and ordered audit events. `SQLiteRunStore` persists run metadata and events. No model provider is selected by default. `OfflineDemoAdapter` is a deterministic test stub and does not make AI calls.
+`integrations/agency-engine/agency_engine.runtime.AgentOrchestrator` provides bounded parallel workers, independent reviewers, bounded revision cycles, Director synthesis, and ordered audit events. `SQLiteRunStore` persists run metadata and events. No model provider is selected by default. `OfflineDemoAdapter` is a deterministic test stub and does not make AI calls.
 
 ## Prepared remote MCP backend
 
-`cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a D1 database ID, and a secret token. The code has policy tests and static type checking via temporary type shims, but no official dependency installation or live deployment has been verified in this environment.
+`integrations/agency-engine/cloudflare-worker/` contains a Streamable HTTP MCP service with D1 persistence, bearer-token protection, Workers AI inference, a fixed model, and hard app-side call/Neuron quotas. Deployment is not complete: it requires a user-owned Cloudflare account, a D1 database ID, and a secret token. The code has policy tests and static type checking via temporary type shims, but no official dependency installation or live deployment has been verified in this environment.
 
 ## Free-tier and ChatGPT limitations
 
