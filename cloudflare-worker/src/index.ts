@@ -104,8 +104,6 @@ async function writeEvent(env: Env, event: RunEvent): Promise<void> {
 async function reserveDailyBudget(env: Env, inputTokens: number, outputTokens: number): Promise<number> {
   const estimatedNeurons = estimateNeurons(inputTokens, outputTokens);
   const dailyNeuronBudget = integerSetting(env.DAILY_NEURON_BUDGET, DEFAULT_DAILY_NEURONS, 1, 10_000);
-  const projectedD1 = projectedD1Statements(projectedCalls);
-  if (projectedD1 > 50) throw new Error(`Run may need ${projectedD1} D1 statements; Workers Free allows at most 50 per invocation`);
   const dailyCallBudget = integerSetting(env.DAILY_MODEL_CALL_BUDGET, DEFAULT_DAILY_CALLS, 1, 100);
   const dayUtc = new Date().toISOString().slice(0, 10);
   const result = await env.DB.prepare(
@@ -236,6 +234,8 @@ async function startAgencyRun(
     workers: input.worker_slugs, reviewers: input.reviewer_slugs,
     maxReviewCycles: input.max_review_cycles ?? 1, maxWorkers: MAX_WORKERS, maxReviewers: MAX_REVIEWERS,
   });
+  const projectedD1 = projectedD1Statements(projectedCalls);
+  if (projectedD1 > 50) throw new Error(`Run may need ${projectedD1} D1 statements; Workers Free allows at most 50 per invocation`);
   const workers = validateSlugList(input.worker_slugs, "worker_slugs", MAX_WORKERS);
   const reviewers = validateSlugList(input.reviewer_slugs, "reviewer_slugs", MAX_REVIEWERS);
   const director = input.director_slug ? findAgent(input.director_slug) : workers[0];
