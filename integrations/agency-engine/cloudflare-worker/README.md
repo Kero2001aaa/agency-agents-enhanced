@@ -24,7 +24,7 @@ Cloudflare's current Workers Free account allowance is 100,000 requests/day and 
 7. Create a random bearer token of at least 32 characters and run `npx wrangler secret put MCP_BEARER_TOKEN`.
 8. Run `npm run deploy` (the deploy script rebuilds the catalog before Wrangler).
 
-Alternatively, use the repository's manual GitHub Actions workflow `Deploy Agency Agents Enhanced MCP (Workers Free)`: configure GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, and secret `MCP_BEARER_TOKEN`, then run the workflow from Actions. It creates/reuses D1, applies migrations, sets the Worker secret, and deploys. No credentials are stored in the repository.
+Alternatively, use the repository's manual GitHub Actions workflow `Deploy Agency Agents Enhanced MCP (Workers Free)`: create a Cloudflare API token scoped to the target account with Workers Scripts Write (use the `Edit Cloudflare Workers` template) and D1 Read + D1 Write. Add it as GitHub Actions secret `CLOUDFLARE_API_TOKEN`; add the account ID as repository variable `CLOUDFLARE_ACCOUNT_ID`; and add a high-entropy random bearer token (at least 32 characters) as secret `MCP_BEARER_TOKEN`. Then run the workflow from Actions. It creates/reuses D1, applies migrations, sets the Worker secret, and deploys. No credentials are stored in the repository or printed in logs. Do not paste tokens into chat.
 
 The health endpoint is `GET /health`; the bearer-protected MCP endpoint is `/mcp`. Do not remove the auth check or expose the endpoint without authentication.
 
