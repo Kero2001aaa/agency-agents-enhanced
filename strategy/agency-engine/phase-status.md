@@ -1,6 +1,6 @@
 # Agency Agents Enhanced — Build and Acceptance Status
 
-Date: 2026-11-30
+Date: 2026-11-30 (acceptance status checked against GitHub Actions run 46360548662)
 
 ## Source pin
 
@@ -34,29 +34,29 @@ Pinned and audited the upstream source, division index, tool catalog, runbooks, 
 `AgentOrchestrator` runs bounded parallel workers, independent reviewers, a bounded revision cycle, and Director synthesis. Events are ordered and can be persisted in SQLite. The smoke test used the deterministic offline adapter; this is not real model inference.
 
 ### Tests completed
-- Python unit tests: the initial CI suite had 2 smoke tests; 11 additional runtime/provider contract tests were added in PR #1 and are awaiting CI confirmation.
+- Python unit tests: 13 passed (2 smoke + 6 runtime contract + 5 provider contract tests) on commit `877f78e0f4ca23fe0daf3716aae0441a9aebeeda`.
 - Cloudflare policy tests: 6 passed, including the 50-query D1 safety ceiling.
-- Strict TypeScript static check: passed against temporary Worker API/type shims; not a substitute for checking against the installed official SDK packages.
+- Official TypeScript type-check against installed npm packages: PASS in GitHub Actions.
 - Source integrity: 384 files and 4,919,006 bytes verified.
 - Registry: 283 agents in 18 divisions.
 - Offline smoke: 2 workers, 2 reviewers, 1 Director synthesis, 5 mock calls.
 - Selected upstream division/runbook/tool consistency, shell syntax, Hermes rewrite, and convert/install failure-path tests passed.
 
-Some longer whole-roster/lint/convert tests exceeded the execution environment time limit and are not marked passed. The latest full-roster CI on PR #1 passes source integrity, Python engine tests, official npm install, TypeScript, Wrangler dry-run, divisions, runbooks, and Hermes checks. The Tools consistency and cross-platform installer workflows are still running on the newest revision; their terminal results must be recorded separately. The added runtime/provider contract tests are also pending on the newest commit.
+Some longer whole-roster/lint/convert tests exceeded the execution environment time limit and are not marked passed. The latest enhanced-engine CI on commit `877f78e0f4ca23fe0daf3716aae0441a9aebeeda` passes source-integrity verification, all 13 Python tests, catalog generation, official npm dependency installation, TypeScript type-check, Wrangler deploy dry-run, distributable ZIP build, and artifact upload. Policy tests also pass. The upstream divisions, runbook, and Hermes checks pass on the same commit. The Tools consistency and macOS/Linux installer checks were still running at the last status check and must not be reported as passed until their final results are available. The generated ZIP was downloaded and locally checked: 415 entries, CRC PASS, all 384 source files match their SHA-256 and size manifest (4,919,006 source bytes).
 
 ## Prepared but not deployed
 
 ### Phase 4 — Cloudflare remote MCP backend: implementation prepared
 `integrations/agency-engine/cloudflare-worker/` contains a Streamable HTTP MCP Worker, catalog builder, D1 schema, bearer authentication, bounded multi-agent execution, event history, and app-side inference quotas. Tools: `search_agents`, `get_agent`, `start_agency_run`, `get_agency_run`, `list_agency_run_events`.
 
-Policy tests pass, including a D1 query-budget test: the maximum supported team (5 workers, 3 reviewers, 1 revision cycle) projects 17 model calls and 40 D1 statements, below the Workers Free 50-statement invocation ceiling. The first GitHub Actions attempt exposed a peer-dependency conflict: `agents@0.34.1` requires `@modelcontextprotocol/server@2.4.0`, while the first pin was 2.3.1. The package is now pinned to 2.4.0 and a new CI run is queued. Official dependency installation, TypeScript, and Wrangler dry-run remain pending until that run completes; the local static TypeScript check used temporary shims only.
+Policy tests pass, including a D1 query-budget test: the maximum supported team (5 workers, 3 reviewers, 1 revision cycle) projects 17 model calls and 40 D1 statements, below the Workers Free 50-statement invocation ceiling. Official dependency installation, TypeScript type-check, and Wrangler dry-run pass in GitHub Actions. The Worker uses GLM-4.7-Flash without JSON Mode because Cloudflare's current JSON Mode supported-model list does not include GLM-4.7-Flash; response parsing remains strict and fails closed when the returned envelope is malformed. The service has not been deployed or exercised against a live Cloudflare account.
 
 ### Phase 5 — Cloud deployment: NOT DONE
 A manual GitHub Actions workflow is now prepared. It expects GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, and secret `MCP_BEARER_TOKEN`. It provisions/reuses D1 and deploys, but it has not been run because no Cloudflare integration/credentials are currently connected.
 No Cloudflare account connection, D1 database, bearer secret, or deployed Worker URL is available. `wrangler.jsonc` still has a placeholder database ID. Do not treat the Worker as live.
 
 ### ChatGPT custom MCP connection: BLOCKED BY CURRENT PLAN
-OpenAI currently lists custom MCP connections and full write-capable MCP for Business and Enterprise/Edu. Pro custom MCP is read/fetch only. ChatGPT Free is not listed as supporting custom MCP connections. This repository cannot currently be attached as a write-capable MCP app to the current Free account.
+OpenAI's current help article lists custom MCP server connections for ChatGPT Business and Enterprise/Edu. ChatGPT Free is not supported for custom MCP connections. Personal Free accounts also cannot create new GPTs, so GPT Actions are not a viable new-account workaround. This repository cannot currently be attached to the current Free chat.
 
 ## Free-use controls
 - No paid inference fallback.
@@ -66,8 +66,9 @@ OpenAI currently lists custom MCP connections and full write-capable MCP for Bus
 - No API keys, bearer secrets, or Cloudflare tokens are packaged.
 
 ## Next acceptance gates
-1. Install dependencies with network access and run the official TypeScript/Wrangler build.
-2. Create D1 and replace the database ID in `wrangler.jsonc`.
-3. Set `MCP_BEARER_TOKEN` as a Cloudflare secret and deploy on Workers Free.
-4. Verify `/health`, auth rejection, MCP initialize/tool listing, agent search, a team run, and D1 event persistence against the deployed endpoint.
-5. Only then assess ChatGPT custom MCP connection, subject to plan availability.
+1. Finish the still-running upstream Tools consistency and cross-platform installer jobs on the latest PR head.
+2. Merge PR #1 only after all required CI gates are green.
+3. Add GitHub Actions secret `CLOUDFLARE_API_TOKEN`, repository variable `CLOUDFLARE_ACCOUNT_ID`, and secret `MCP_BEARER_TOKEN`.
+4. Run the manual `Deploy Agency Agents Enhanced MCP (Workers Free)` workflow.
+5. Verify `/health`, unauthorized `/mcp` rejection, MCP initialize/tool listing, agent search, a complete team run, and persisted D1 events against the deployed endpoint.
+6. To invoke the deployed MCP server inside ChatGPT, use a plan/workspace that supports custom MCP apps; ChatGPT Free cannot currently connect it.
