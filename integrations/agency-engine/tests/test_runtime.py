@@ -55,15 +55,21 @@ class ConcurrencyAdapter:
         self.lock = threading.Lock()
         self.active = 0
         self.peak = 0
+        self.worker_invocations = 0
         self.first_two = threading.Barrier(2, timeout=3)
 
     def invoke(self, invocation: AgentInvocation) -> AgentResponse:
         if invocation.stage == "worker":
             with self.lock:
                 self.active += 1
+                self.worker_invocations += 1
+                ordinal = self.worker_invocations
                 self.peak = max(self.peak, self.active)
             try:
-                self.first_two.wait()
+                # Synchronize only the first pair; subsequent tasks use the
+                # next available executor slot without waiting at the barrier.
+                if ordinal <= 2:
+                    self.first_two.wait()
                 time.sleep(0.02)
             finally:
                 with self.lock:
