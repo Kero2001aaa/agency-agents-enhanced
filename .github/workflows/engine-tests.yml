@@ -47,8 +47,11 @@ jobs:
 
           root = Path.cwd()
           archive = root / "agency-agents-enhanced.zip"
-          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\\0")
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split(chr(0))
           excluded = {".git", "node_modules", ".wrangler", ".cache", "__pycache__", ".venv"}
+          tracked = [relative for relative in tracked if relative]
+          if len(tracked) < 400:
+              raise SystemExit(f"Refusing to package an incomplete checkout: only {len(tracked)} tracked files found")
           with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=8) as bundle:
               for relative in tracked:
                   if not relative:
@@ -68,7 +71,18 @@ jobs:
               bad = bundle.testzip()
               if bad:
                   raise SystemExit(f"ZIP CRC failure: {bad}")
-              print(f"Built {archive.name}: {len(bundle.namelist())} files, {archive.stat().st_size:,} bytes")
+              names = set(bundle.namelist())
+              required = {
+                  "agency-agents-enhanced/source-integrity.sha256",
+                  "agency-agents-enhanced/integrations/agency-engine/agency_engine/runtime.py",
+                  "agency-agents-enhanced/integrations/agency-engine/cloudflare-worker/src/index.ts",
+                  "agency-agents-enhanced/integrations/agency-engine/cloudflare-worker/src/catalog.json",
+                  "agency-agents-enhanced/.github/workflows/deploy-cloudflare.yml",
+              }
+              missing = sorted(required - names)
+              if missing:
+                  raise SystemExit(f"Distributable ZIP is missing required files: {missing}")
+              print(f"Built {archive.name}: {len(names)} files, {archive.stat().st_size:,} bytes")
           PY
 
       - name: Upload distributable ZIP
