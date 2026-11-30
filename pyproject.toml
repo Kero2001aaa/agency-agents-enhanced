@@ -12,5 +12,9 @@ dependencies = ["PyYAML==6.0.3"]
 [project.scripts]
 agency-engine = "agency_engine.cli:main"
 
+[tool.setuptools]
+package-dir = {"" = "integrations/agency-engine"}
+
 [tool.setuptools.packages.find]
+where = ["integrations/agency-engine"]
 include = ["agency_engine*"]
