@@ -193,7 +193,6 @@ async function invokeAgent(
     ] satisfies AiMessage[],
     max_completion_tokens: outputTokens,
     temperature: 0.2,
-    response_format: { type: "json_object" },
     store: false,
   });
   const response = parseModelResult(raw);
